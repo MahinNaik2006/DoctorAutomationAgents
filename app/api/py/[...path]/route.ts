@@ -22,6 +22,12 @@ async function proxy(request: Request, context: Context) {
     const responseHeaders = new Headers();
     const contentType = response.headers.get("content-type");
     if (contentType) responseHeaders.set("content-type", contentType);
+    if (contentType?.includes("text/event-stream") && response.body) {
+      responseHeaders.set("cache-control", "no-cache");
+      responseHeaders.set("connection", "keep-alive");
+      responseHeaders.set("x-accel-buffering", "no");
+      return new NextResponse(response.body as ReadableStream<Uint8Array>, { status: response.status, headers: responseHeaders });
+    }
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) responseHeaders.set("set-cookie", setCookie);
     return new NextResponse(await response.arrayBuffer(), { status: response.status, headers: responseHeaders });

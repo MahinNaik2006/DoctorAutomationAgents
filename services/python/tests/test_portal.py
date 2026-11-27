@@ -1,8 +1,9 @@
+import json
 from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
-from app import db
+from app import auth, db, events
 from app.main import app
 
 
@@ -12,6 +13,12 @@ def future_date(working_days: list[int]) -> str:
         if (day.weekday() + 1) % 7 in working_days:
             return day.strftime("%Y-%m-%d")
     raise AssertionError("no working day found")
+
+
+def test_phone_normalization() -> None:
+    assert auth.normalize_phone("9876543210") == "9876543210"
+    assert auth.normalize_phone("+91 98765 43210") == "9876543210"
+    assert auth.normalize_phone("0919876543210") == "9876543210"
 
 
 def test_portal_flow() -> None:
@@ -208,6 +215,37 @@ def test_voice_booking_flow() -> None:
         assert cancelled.json()["appointment"]["status"] == "cancelled"
 
 
+def test_doctor_sees_phone_booking() -> None:
+    with TestClient(app) as client:
+        with db.db() as conn:
+            user = conn.execute(
+                "SELECT u.* FROM users u JOIN doctors d ON d.id=u.doctor_id WHERE u.clinic_id='test-clinic' AND u.role='doctor' LIMIT 1"
+            ).fetchone()
+            doctor_id = str(user["doctor_id"])
+            date = future_date([0, 1, 2, 3, 4, 5, 6])
+            slots = db.available_slots(conn, "test-clinic", doctor_id, date)
+        assert slots
+
+        login = client.post(
+            "/api/portal/doctor/login",
+            json={"clinicId": "test-clinic", "email": user["email"], "password": "Demo@12345"},
+        )
+        assert login.status_code == 200, login.text
+
+        booked = client.post(
+            "/api/voice/bookings",
+            json={"clinicId": "test-clinic", "doctorId": doctor_id, "phone": "9000011111", "date": date, "time": slots[0], "language": "en"},
+        )
+        assert booked.status_code == 200, booked.text
+        appointment_id = booked.json()["appointment"]["id"]
+
+        dashboard = client.get("/api/portal/bookings").json()["appointments"]
+        matching = [item for item in dashboard if item["id"] == appointment_id]
+        assert matching, dashboard
+        assert matching[0]["doctor_id"] == doctor_id
+        assert matching[0]["source"] == "voice"
+
+
 def test_doctor_reports_dashboard() -> None:
     with TestClient(app) as client:
         with db.db() as conn:
@@ -261,3 +299,18 @@ def test_doctor_reports_dashboard() -> None:
         filtered = client.get("/api/portal/doctor/reports", params={"type": "inspection"})
         assert filtered.status_code == 200, filtered.text
         assert all(item["type"] == "inspection" for item in filtered.json()["reports"])
+
+
+def test_realtime_event_stream() -> None:
+    with TestClient(app) as client:
+        with client.stream("GET", "/api/events/stream") as response:
+            assert response.status_code == 200
+            assert "text/event-stream" in response.headers["content-type"]
+            events.publish("voice_request", {"intent": "book", "transcript": "book tomorrow"})
+            for line in response.iter_lines():
+                if line.startswith("data: "):
+                    payload = json.loads(line.removeprefix("data: "))
+                    assert payload["type"] == "voice_request"
+                    assert payload["payload"]["intent"] == "book"
+                    return
+    raise AssertionError("event stream did not deliver event")

@@ -1009,6 +1009,20 @@ td small {
   color: var(--black);
 }
 
+.source-tag {
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  background: #f0eeeb;
+  color: var(--muted);
+}
+
+.source-tag.voice {
+  background: var(--orange-soft);
+  color: #a54900;
+}
+
 .endpoint-grid {
   display: grid;
   gap: 8px;
@@ -1517,6 +1531,52 @@ td small {
 .portal-head p {
   color: var(--muted);
   margin: 0;
+}
+
+.live-sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  max-width: 100%;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex: 0 0 auto;
+}
+
+.live-dot.connected {
+  background: #16a34a;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.12);
+}
+
+.live-dot.reconnecting {
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.12);
+}
+
+.live-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.live-message {
+  color: var(--muted);
+  font-size: 0.86rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .portal-grid {

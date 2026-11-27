@@ -42,8 +42,14 @@ def new_token() -> str:
 
 def normalize_phone(value: str) -> str:
     digits = re.sub(r"\D", "", value or "")
+    if len(digits) == 13 and digits.startswith("091"):
+        digits = digits[3:]
+    if len(digits) == 12 and digits.startswith("091"):
+        digits = digits[3:]
     if len(digits) == 12 and digits.startswith("91"):
         digits = digits[2:]
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
     return digits
 
 

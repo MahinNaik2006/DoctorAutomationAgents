@@ -41,6 +41,7 @@ export type PortalAppointment = {
   payment_status: string;
   doctor_name?: string;
   service_name?: string;
+  source?: string;
   hold_expires_at?: string | null;
 };
 

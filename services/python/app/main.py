@@ -9,10 +9,10 @@ from typing import Any
 
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import db, n8n, voice
+from . import db, events, n8n, voice
 from .auth import hash_otp, hash_token, new_token, normalize_phone, valid_internal_token, verify_password
 from .config import DATABASE_PATH, SESSION_COOKIE, SESSION_TTL_HOURS
 from .safety import analyze as analyze_safety
@@ -245,13 +245,31 @@ def doctor_payload(conn: Any, doctor: dict[str, Any], clinic_id: str, date: str 
     return item
 
 
+@app.get("/api/events/stream")
+def event_stream() -> StreamingResponse:
+    return StreamingResponse(
+        events.stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/events/publish")
+def publish_event(request: Request, payload: dict[str, Any]) -> dict[str, Any]:
+    require_internal(request)
+    kind = str(payload.get("type") or "test")
+    body = payload.get("payload") if isinstance(payload.get("payload"), dict) else {}
+    events.publish(kind, body)
+    return {"published": True, "type": kind}
+
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     return {
         "service": "medibook-python",
         "status": "ok",
         "database": str(DATABASE_PATH),
-        "features": ["doctor-portal", "patient-portal", "pain-categories", "n8n", "voice-agent", "voice-booking", "doctor-reports"],
+        "features": ["doctor-portal", "patient-portal", "pain-categories", "n8n", "voice-agent", "voice-booking", "doctor-reports", "realtime-sync"],
     }
 
 
@@ -267,7 +285,15 @@ def voice_doctors(request: Request, clinicId: str = "") -> dict[str, Any]:
 def voice_agent(request: Request, payload: VoiceCall) -> dict[str, Any]:
     with db.db() as conn:
         clinic = clinic_for(request, conn, payload.clinicId)
-        return voice.respond(conn, clinic["id"], payload.language, payload.transcript, payload.doctorId, payload.phone, payload.date)
+        result = voice.respond(conn, clinic["id"], payload.language, payload.transcript, payload.doctorId, payload.phone, payload.date)
+    events.publish("voice_request", {
+        "clinicId": clinic["id"],
+        "doctorId": payload.doctorId,
+        "language": result.get("language"),
+        "intent": result.get("intent"),
+        "transcript": payload.transcript,
+    })
+    return result
 
 
 def voice_patient(conn: Any, clinic_id: str, phone: str, language: str) -> tuple[str, str]:
@@ -316,6 +342,14 @@ def voice_book(request: Request, payload: VoiceBooking) -> dict[str, Any]:
         lang = payload.language if payload.language in voice.TEXTS else "en"
         speech = voice.TEXTS[lang]["booked"].format(doctor=doctor["name"], date=payload.date, time=payload.time)
     n8n.appointment_confirmed(clinic["id"], booked["id"])
+    events.publish("appointment_booked", {
+        "clinicId": clinic["id"],
+        "doctorId": payload.doctorId,
+        "appointmentId": booked["id"],
+        "date": booked["date"],
+        "time": booked["time"],
+        "source": "phone",
+    })
     return {"appointment": booked, "speech": speech, "phone": phone}
 
 
@@ -342,6 +376,12 @@ def voice_cancel(appointment_id: str, request: Request, clinicId: str = "", phon
             raise db.DomainError("Appointment not found.", 404, "appointment_not_found")
         cancelled = db.cancel_appointment(conn, clinic["id"], appointment_id)
     n8n.appointment_cancelled(clinic["id"], cancelled["id"])
+    events.publish("appointment_cancelled", {
+        "clinicId": clinic["id"],
+        "doctorId": cancelled["doctor_id"],
+        "appointmentId": cancelled["id"],
+        "source": "phone",
+    })
     return {"appointment": cancelled}
 
 
@@ -556,7 +596,16 @@ def create_doctor_report(request: Request, payload: PatientReportCreate) -> dict
     with db.transaction() as conn:
         session = require_session(request, conn, "doctor")
         report = db.create_patient_report(conn, session["clinic_id"], session["doctor_id"], payload.patientId, payload.model_dump())
-        return {"report": report}
+    events.publish("report_created", {
+        "clinicId": session["clinic_id"],
+        "doctorId": session["doctor_id"],
+        "reportId": report["id"],
+        "patientId": report["patient_id"],
+        "type": report["type"],
+        "title": report["title"],
+        "source": "website",
+    })
+    return {"report": report}
 
 
 @app.patch("/api/portal/doctor/reports/{report_id}")
@@ -565,7 +614,17 @@ def update_doctor_report(request: Request, report_id: str, payload: PatientRepor
         session = require_session(request, conn, "doctor")
         data = {key: value for key, value in payload.model_dump().items() if value is not None}
         report = db.update_patient_report(conn, session["clinic_id"], session["doctor_id"], report_id, data)
-        return {"report": report}
+    events.publish("report_updated", {
+        "clinicId": session["clinic_id"],
+        "doctorId": session["doctor_id"],
+        "reportId": report["id"],
+        "patientId": report["patient_id"],
+        "type": report["type"],
+        "title": report["title"],
+        "status": report["status"],
+        "source": "website",
+    })
+    return {"report": report}
 
 
 @app.get("/api/portal/doctors")
@@ -628,15 +687,25 @@ def create_booking(request: Request, payload: BookingCreate) -> dict[str, Any]:
             conn, clinic_id, session["user_id"], payload.doctorId, payload.serviceId,
             payload.date, payload.time, reason, category["urgency"], payload.categoryId, flags,
         )
-        return {"appointment": appointment, "safetyFlags": flags, "expiresAt": appointment.get("hold_expires_at")}
+        result = {"appointment": appointment, "safetyFlags": flags, "expiresAt": appointment.get("hold_expires_at")}
+    events.publish("appointment_booked", {
+        "clinicId": clinic_id,
+        "doctorId": payload.doctorId,
+        "appointmentId": appointment["id"],
+        "date": appointment["date"],
+        "time": appointment["time"],
+        "source": "website",
+    })
+    return result
 
 
 @app.get("/api/portal/bookings")
 def list_bookings(request: Request) -> dict[str, Any]:
     with db.db() as conn:
         session = require_session(request, conn)
-        key = "patient_id" if session["user_type"] == "patient" else "doctor_id"
-        return {"appointments": db.list_appointments(conn, session["clinic_id"], **{key: session["user_id"]})}
+        if session["user_type"] == "doctor":
+            return {"appointments": db.list_appointments(conn, session["clinic_id"], doctor_id=session["doctor_id"])}
+        return {"appointments": db.list_appointments(conn, session["clinic_id"], patient_id=session["user_id"])}
 
 
 @app.post("/api/portal/bookings/{appointment_id}/confirm")
@@ -648,6 +717,12 @@ def portal_confirm(appointment_id: str, request: Request) -> dict[str, Any]:
             raise db.DomainError("Appointment not found.", 404, "appointment_not_found")
         confirmed = db.confirm_appointment(conn, session["clinic_id"], appointment_id)
     n8n.appointment_confirmed(session["clinic_id"], appointment_id)
+    events.publish("appointment_confirmed", {
+        "clinicId": session["clinic_id"],
+        "doctorId": confirmed["doctor_id"],
+        "appointmentId": appointment_id,
+        "source": "website",
+    })
     return {"appointment": confirmed}
 
 
@@ -664,6 +739,12 @@ def portal_cancel(appointment_id: str, request: Request) -> dict[str, Any]:
             raise db.DomainError("Appointment not found.", 404, "appointment_not_found")
         cancelled = db.cancel_appointment(conn, session["clinic_id"], appointment_id)
     n8n.appointment_cancelled(session["clinic_id"], appointment_id)
+    events.publish("appointment_cancelled", {
+        "clinicId": session["clinic_id"],
+        "doctorId": cancelled["doctor_id"],
+        "appointmentId": appointment_id,
+        "source": "website",
+    })
     return {"appointment": cancelled}
 
 
@@ -691,19 +772,29 @@ def n8n_confirm(request: Request, payload: N8nConfirm) -> dict[str, Any]:
         if not appointment:
             raise db.DomainError("Appointment not found.", 404, "appointment_not_found")
         clinic_id = appointment["clinic_id"]
+        doctor_id = appointment["doctor_id"]
         event_id = payload.eventId or f"confirm-{payload.appointmentId}-{payload.calendarEventId}"
         processed = conn.execute("SELECT * FROM n8n_events WHERE provider='n8n' AND event_id=?", (event_id,)).fetchone()
         if processed:
-            return {"success": True, "appointmentId": payload.appointmentId, "duplicate": True}
-        updated = db.confirm_appointment(
-            conn, clinic_id, payload.appointmentId, payload.calendarEventId, payload.handoffNote,
-            payload.safetyFlags, payload.triageScore,
-        )
-        conn.execute(
-            "INSERT INTO n8n_events (provider,event_id,clinic_id,payload,processed_at) VALUES ('n8n',?,?,?,?)",
-            (event_id, clinic_id, json.dumps(payload.model_dump()), db.utcnow()),
-        )
-        return {"success": True, "appointmentId": payload.appointmentId, "status": updated["status"], "calendarEventId": updated["calendar_event_id"]}
+            result = {"success": True, "appointmentId": payload.appointmentId, "duplicate": True}
+        else:
+            updated = db.confirm_appointment(
+                conn, clinic_id, payload.appointmentId, payload.calendarEventId, payload.handoffNote,
+                payload.safetyFlags, payload.triageScore,
+            )
+            conn.execute(
+                "INSERT INTO n8n_events (provider,event_id,clinic_id,payload,processed_at) VALUES ('n8n',?,?,?,?)",
+                (event_id, clinic_id, json.dumps(payload.model_dump()), db.utcnow()),
+            )
+            result = {"success": True, "appointmentId": payload.appointmentId, "status": updated["status"], "calendarEventId": updated["calendar_event_id"]}
+    if not result.get("duplicate"):
+        events.publish("appointment_confirmed", {
+            "clinicId": clinic_id,
+            "doctorId": doctor_id,
+            "appointmentId": payload.appointmentId,
+            "source": "n8n",
+        })
+    return result
 
 
 @app.post("/api/n8n/waitlist/rescue")

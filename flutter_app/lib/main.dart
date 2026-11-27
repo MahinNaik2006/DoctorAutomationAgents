@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'api_client.dart' if (dart.library.html) 'api_client_web.dart';
+import 'backend_events.dart';
 import 'platform_channels.dart' if (dart.library.html) 'platform_channels_web.dart';
 
 void main() => runApp(const MediBookApp());
@@ -19,8 +20,10 @@ const Map<String, Map<String, String>> uiText = {
     'ai': 'AI phone assistant',
     'hint': 'Speak or type your request...',
     'status': 'Status',
+    'sync': 'Live sync',
     'backend': 'Backend URL',
     'phone': 'Your mobile number',
+    'phoneError': 'Enter a 10-digit mobile number to book.',
     'next': 'Next opening',
     'send': 'Send to AI',
     'liveStart': 'Start live talk',
@@ -41,8 +44,10 @@ const Map<String, Map<String, String>> uiText = {
     'ai': 'AI फ़ोन सहायक',
     'hint': 'अपना अनुरोध बोलें या लिखें...',
     'status': 'स्थिति',
+    'sync': 'लाइव सिंक',
     'backend': 'बैकएंड URL',
     'phone': 'आपका मोबाइल नंबर',
+    'phoneError': 'बुकिंग के लिए 10 अंकों का मोबाइल नंबर दर्ज करें।',
     'next': 'अगला खुला समय',
     'send': 'AI को भेजें',
     'liveStart': 'लाइव बातचीत शुरू करें',
@@ -63,8 +68,10 @@ const Map<String, Map<String, String>> uiText = {
     'ai': 'AI ಫೋನ್ ಸಹಾಯಕ',
     'hint': 'ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಹೇಳಿ ಅಥವಾ ಬರೆಯ್ಯಿರಿ...',
     'status': 'ಸ್ಥಿತಿ',
+    'sync': 'ಲೈವ್ ಸಿಂಕ್',
     'backend': 'ಬ್ಯಾಕೆಂಡ್ URL',
     'phone': 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
+    'phoneError': 'ಬುಕಿಂಗ್\u200Cಗೆ 10 ಅಂಕಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.',
     'next': 'ಮುಂದಿನ ಲಭ್ಯತೆ',
     'send': 'AI ಗೆ ಕಳುಹಿಸಿ',
     'liveStart': 'ಲೈವ್ ಮಾತುಕತೆ ಪ್ರಾರಂಭಿಸಿ',
@@ -140,11 +147,15 @@ class _VoiceHomeState extends State<VoiceHome> {
   final TextEditingController _baseController = TextEditingController(text: apiBase);
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _inputController = TextEditingController();
+  final FocusNode _phoneFocus = FocusNode();
   final List<_ChatLine> _chat = [];
   StreamSubscription<Map<String, dynamic>>? _speechSubscription;
+  StreamSubscription<Map<String, dynamic>>? _eventSubscription;
 
   String _language = 'en';
   String _status = 'Ready';
+  String _syncStatus = 'connecting';
+  String _syncMessage = 'Waiting for website updates';
   String _partialText = '';
   bool _busy = false;
   bool _bookingBusy = false;
@@ -158,6 +169,29 @@ class _VoiceHomeState extends State<VoiceHome> {
   String get _base => _baseController.text.trim().replaceAll(RegExp(r'/$'), '');
   Map<String, String> get _t => uiText[_language]!;
 
+  String _normalizedPhone() {
+    var digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 13 && digits.startsWith('091')) digits = digits.substring(3);
+    if (digits.length == 12 && digits.startsWith('091')) digits = digits.substring(3);
+    if (digits.length == 12 && digits.startsWith('91')) digits = digits.substring(2);
+    if (digits.length == 11 && digits.startsWith('0')) digits = digits.substring(1);
+    return digits;
+  }
+
+  bool _requirePhone() {
+    if (_normalizedPhone().length == 10) return true;
+    final message = _t['phoneError']!;
+    if (mounted) {
+      setState(() => _status = message);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
+      );
+      _phoneFocus.requestFocus();
+      speak(message, _language);
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -167,16 +201,19 @@ class _VoiceHomeState extends State<VoiceHome> {
         if (mounted) setState(() => _status = 'Mic error: $error');
       },
     );
+    _subscribeEvents();
     _loadDoctors();
   }
 
   @override
   void dispose() {
     _speechSubscription?.cancel();
+    _eventSubscription?.cancel();
     stopSpeech();
     _baseController.dispose();
     _phoneController.dispose();
     _inputController.dispose();
+    _phoneFocus.dispose();
     super.dispose();
   }
 
@@ -204,11 +241,82 @@ class _VoiceHomeState extends State<VoiceHome> {
   }
 
   Uri _voiceUri(String path) {
-    return Uri.parse('$_base$path').replace(queryParameters: {'phone': _phoneController.text.trim()});
+    return Uri.parse('$_base$path').replace(queryParameters: {'phone': _normalizedPhone()});
+  }
+
+  void _subscribeEvents() {
+    _eventSubscription?.cancel();
+    if (mounted) setState(() => _syncStatus = 'connecting');
+    _eventSubscription = backendEventStream(_base).listen(
+      _handleBackendEvent,
+      onError: (error) {
+        if (mounted) {
+          setState(() {
+            _syncStatus = 'offline';
+            _syncMessage = error.toString();
+          });
+        }
+      },
+    );
+  }
+
+  void _handleBackendEvent(Map<String, dynamic> event) {
+    if (!mounted) return;
+    final type = event['type']?.toString() ?? '';
+    final rawPayload = event['payload'];
+    final payload = rawPayload is Map ? Map<String, dynamic>.from(rawPayload) : <String, dynamic>{};
+    if (type == 'sync_error') {
+      setState(() => _syncStatus = 'offline');
+      return;
+    }
+    if (type == 'voice_request') {
+      setState(() {
+        _syncStatus = 'live';
+        _syncMessage = 'Voice request shared with website';
+      });
+      return;
+    }
+    final labels = <String, Map<String, String>>{
+      'en': {
+        'appointment_booked': 'Website booked an appointment',
+        'appointment_confirmed': 'Website confirmed an appointment',
+        'appointment_cancelled': 'Website cancelled an appointment',
+        'report_created': 'Doctor added a report',
+        'report_updated': 'Doctor updated a report',
+      },
+      'hi': {
+        'appointment_booked': 'वेबसाइट ने अपॉइंटमेंट बुक किया',
+        'appointment_confirmed': 'वेबसाइट ने अपॉइंटमेंट कन्फर्म किया',
+        'appointment_cancelled': 'वेबसाइट ने अपॉइंटमेंट रद्द किया',
+        'report_created': 'डॉक्टर ने रिपोर्ट जोड़ी',
+        'report_updated': 'डॉक्टर ने रिपोर्ट अपडेट की',
+      },
+      'kn': {
+        'appointment_booked': 'ವೆಬ್\u200Cಸೈಟ್ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿದೆ',
+        'appointment_confirmed': 'ವೆಬ್\u200Cಸೈಟ್ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ದೃಢಪಡಿಸಿದೆ',
+        'appointment_cancelled': 'ವೆಬ್\u200Cಸೈಟ್ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ರದ್ದುಗೊಳಿಸಿದೆ',
+        'report_created': 'ವೈದ್ಯರು ವರದಿ ಸೇರಿಸಿದರು',
+        'report_updated': 'ವೈದ್ಯರು ವರದಿ ನವೀಕರಿಸಿದರು',
+      },
+    };
+    final label = labels[_language]?[type];
+    if (label == null) return;
+    if (type.startsWith('appointment_') && payload['source'] == 'phone') return;
+    final detail = payload['title']?.toString() ?? payload['appointmentId']?.toString() ?? '';
+    final message = detail.isEmpty ? label : '$label: $detail';
+    setState(() {
+      _syncStatus = 'live';
+      _syncMessage = message;
+      _chat.add(_ChatLine(false, message));
+    });
+    if (type.startsWith('appointment_')) {
+      _loadAppointments();
+    }
+    speak(label, _language);
   }
 
   Future<void> _loadAppointments() async {
-    if (_phoneController.text.trim().isEmpty) {
+    if (_normalizedPhone().isEmpty) {
       if (mounted) setState(() => _appointments = []);
       return;
     }
@@ -226,11 +334,12 @@ class _VoiceHomeState extends State<VoiceHome> {
     final date = _reply?['date']?.toString() ?? '';
     final slots = (_reply?['slots'] as List<dynamic>? ?? []).cast<String>();
     if (doctor == null || date.isEmpty || slots.isEmpty || _bookingBusy) return;
+    if (!_requirePhone()) return;
     setState(() => _bookingBusy = true);
     try {
       final decoded = jsonDecode(await postJson('$_base/api/voice/bookings', {
         'doctorId': doctor.id,
-        'phone': _phoneController.text.trim(),
+        'phone': _normalizedPhone(),
         'date': date,
         'time': slots.first,
         'language': _language,
@@ -264,7 +373,7 @@ class _VoiceHomeState extends State<VoiceHome> {
     final doctor = _selected;
     await dialNumber('112');
     if (doctor != null) {
-      await sendSms(doctor.phone, 'MediBook emergency from ${_phoneController.text.trim()}: please call me.');
+      await sendSms(doctor.phone, 'MediBook emergency from ${_normalizedPhone()}: please call me.');
     }
     await speak('Calling emergency help now.', _language);
   }
@@ -341,7 +450,7 @@ class _VoiceHomeState extends State<VoiceHome> {
         'doctorId': doctor.id,
         'language': _language,
         'transcript': utterance,
-        'phone': _phoneController.text.trim(),
+        'phone': _normalizedPhone(),
       });
       final reply = jsonDecode(raw) as Map<String, dynamic>;
       if (!mounted) return;
@@ -396,7 +505,10 @@ class _VoiceHomeState extends State<VoiceHome> {
             children: [
               _languageSwitch(),
               const SizedBox(height: 14),
-              _fieldCard(_t['backend']!, _baseController, _loadDoctors),
+              _fieldCard(_t['backend']!, _baseController, () {
+                _subscribeEvents();
+                _loadDoctors();
+              }, onChanged: (_) => _subscribeEvents()),
               const SizedBox(height: 14),
               Text(_t['doctors']!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
@@ -522,7 +634,11 @@ class _VoiceHomeState extends State<VoiceHome> {
                           .toList(),
                     ),
                     const SizedBox(height: 12),
-                    _fieldCard(_t['phone']!, _phoneController, null, keyboard: TextInputType.phone, onChanged: (_) => _loadAppointments()),
+                    _fieldCard(_t['phone']!, _phoneController, null,
+                        keyboard: TextInputType.phone,
+                        focusNode: _phoneFocus,
+                        hint: '9876543210',
+                        onChanged: (_) => _loadAppointments()),
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 220,
@@ -691,6 +807,30 @@ class _VoiceHomeState extends State<VoiceHome> {
                 '${_t['status']!}: $_status',
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _syncStatus == 'live'
+                          ? Colors.greenAccent
+                          : _syncStatus == 'offline'
+                              ? Colors.redAccent
+                              : orange,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${_t['sync']!}: $_syncStatus · $_syncMessage',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -760,7 +900,7 @@ class _VoiceHomeState extends State<VoiceHome> {
     );
   }
 
-  Widget _fieldCard(String label, TextEditingController controller, VoidCallback? refresh, {TextInputType keyboard = TextInputType.text, ValueChanged<String>? onChanged}) {
+  Widget _fieldCard(String label, TextEditingController controller, VoidCallback? refresh, {TextInputType keyboard = TextInputType.text, ValueChanged<String>? onChanged, FocusNode? focusNode, String? hint}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -775,9 +915,10 @@ class _VoiceHomeState extends State<VoiceHome> {
           Expanded(
             child: TextField(
               controller: controller,
+              focusNode: focusNode,
               keyboardType: keyboard,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(border: InputBorder.none, hintStyle: TextStyle(color: Colors.white54)),
+              decoration: InputDecoration(border: InputBorder.none, hintText: hint, hintStyle: const TextStyle(color: Colors.white54)),
               onChanged: onChanged,
             ),
           ),

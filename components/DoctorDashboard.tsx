@@ -67,6 +67,8 @@ export default function DoctorDashboard() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [liveStatus, setLiveStatus] = useState("connecting");
+  const [liveMessage, setLiveMessage] = useState("Waiting for phone and website updates");
 
   const load = useCallback(async () => {
     const [timings, bookings, reportData] = await Promise.all([
@@ -80,14 +82,14 @@ export default function DoctorDashboard() {
     setReports(reportData.reports);
     setReportPatients(reportData.patients);
     setReportSummary(reportData.summary);
-    if (!reportPatientId && reportData.patients.length) setReportPatientId(reportData.patients[0].id);
+    setReportPatientId((current) => current || reportData.patients[0]?.id || "");
     setDays(timings.doctor.workingDays);
     setStartTime(timings.doctor.startTime);
     setEndTime(timings.doctor.endTime);
     setLunchStart(timings.doctor.lunchStart);
     setLunchEnd(timings.doctor.lunchEnd);
     setSlotMinutes(timings.doctor.slotMinutes);
-  }, [reportPatientId]);
+  }, []);
 
   useEffect(() => {
     portalFetch<PortalSession>("/api/portal/session")
@@ -101,6 +103,44 @@ export default function DoctorDashboard() {
       })
       .catch(() => router.replace("/doctor/login"));
   }, [load, router]);
+
+  useEffect(() => {
+    if (!session) return;
+    const source = new EventSource("/api/py/api/events/stream");
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    source.onopen = () => setLiveStatus("connected");
+    source.onerror = () => setLiveStatus("reconnecting");
+    source.onmessage = (message) => {
+      try {
+        const event = JSON.parse(message.data) as { type: string; payload: Record<string, unknown> };
+        const eventDoctorId = String(event.payload.doctorId ?? "");
+        const myDoctorId = session.user.doctorId ?? "";
+        if (event.type.startsWith("appointment") && eventDoctorId && myDoctorId && eventDoctorId !== myDoctorId) return;
+        const labels: Record<string, string> = {
+          appointment_booked: "New appointment",
+          appointment_confirmed: "Appointment confirmed",
+          appointment_cancelled: "Appointment cancelled",
+          report_created: "New report",
+          report_updated: "Report updated",
+          voice_request: "Phone voice request",
+        };
+        const label = event.type === "appointment_booked" && event.payload.source === "phone"
+          ? "Phone booking received"
+          : labels[event.type];
+        if (!label) return;
+        const detail = event.payload.title ?? event.payload.intent ?? event.payload.appointmentId ?? "";
+        setLiveMessage(`${label}${detail ? ` · ${String(detail)}` : ""} · ${new Date().toLocaleTimeString()}`);
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => void load(), 200);
+      } catch {
+        return;
+      }
+    };
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      source.close();
+    };
+  }, [load, session]);
 
   async function saveTimings(event: React.FormEvent) {
     event.preventDefault();
@@ -234,6 +274,11 @@ export default function DoctorDashboard() {
         <span className="eyebrow">Doctor workspace</span>
         <h1>{session ? `Good day, ${session.user.name}` : "Loading your workspace…"}</h1>
         <p>{doctor ? `${doctor.specialty} · ${doctor.title || "Consultant"}` : "Set your availability so patients can book the right slot."}</p>
+        <div className="live-sync">
+          <span className={`live-dot ${liveStatus}`} />
+          <span className="live-label">Live sync {liveStatus}</span>
+          <span className="live-message">{liveMessage}</span>
+        </div>
       </section>
       <section className="portal-grid">
         <form className="portal-card booking-card" onSubmit={saveTimings}>
@@ -311,13 +356,14 @@ export default function DoctorDashboard() {
           <h3>Your appointments</h3>
           {appointments.length === 0 ? <p className="muted">No bookings yet. Publish your timings to get started.</p> : (
             <table>
-              <thead><tr><th>Patient</th><th>When</th><th>Problem</th><th>Status</th></tr></thead>
+              <thead><tr><th>Patient</th><th>When</th><th>Problem</th><th>Source</th><th>Status</th></tr></thead>
               <tbody>
                 {appointments.map((item) => (
                   <tr key={item.id}>
                     <td>{item.reason}</td>
                     <td>{item.date} · {item.time}</td>
                     <td>{item.service_name || "Consultation"}</td>
+                    <td><span className={`source-tag ${item.source || "website"}`}>{item.source === "voice" ? "Phone" : "Website"}</span></td>
                     <td><span className={`status ${item.status}`}>{item.status}</span></td>
                   </tr>
                 ))}
