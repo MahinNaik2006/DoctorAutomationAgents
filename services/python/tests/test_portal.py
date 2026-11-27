@@ -246,6 +246,38 @@ def test_doctor_sees_phone_booking() -> None:
         assert matching[0]["source"] == "voice"
 
 
+def test_doctor_can_clear_appointment() -> None:
+    with TestClient(app) as client:
+        with db.db() as conn:
+            user = conn.execute(
+                "SELECT u.* FROM users u JOIN doctors d ON d.id=u.doctor_id WHERE u.clinic_id='test-clinic' AND u.role='doctor' LIMIT 1"
+            ).fetchone()
+            doctor_id = str(user["doctor_id"])
+            date = future_date([0, 1, 2, 3, 4, 5, 6])
+            slots = db.available_slots(conn, "test-clinic", doctor_id, date)
+        assert slots
+
+        login = client.post(
+            "/api/portal/doctor/login",
+            json={"clinicId": "test-clinic", "email": user["email"], "password": "Demo@12345"},
+        )
+        assert login.status_code == 200, login.text
+
+        booked = client.post(
+            "/api/voice/bookings",
+            json={"clinicId": "test-clinic", "doctorId": doctor_id, "phone": "9000022222", "date": date, "time": slots[0], "language": "en"},
+        )
+        assert booked.status_code == 200, booked.text
+        appointment_id = booked.json()["appointment"]["id"]
+
+        cleared = client.post(f"/api/portal/bookings/{appointment_id}/clear")
+        assert cleared.status_code == 200, cleared.text
+        assert cleared.json()["appointment"]["status"] == "cancelled"
+
+        dashboard = client.get("/api/portal/bookings").json()["appointments"]
+        assert not any(item["id"] == appointment_id for item in dashboard)
+
+
 def test_doctor_reports_dashboard() -> None:
     with TestClient(app) as client:
         with db.db() as conn:

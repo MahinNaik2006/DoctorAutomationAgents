@@ -748,6 +748,23 @@ def portal_cancel(appointment_id: str, request: Request) -> dict[str, Any]:
     return {"appointment": cancelled}
 
 
+@app.post("/api/portal/bookings/{appointment_id}/clear")
+def portal_clear(appointment_id: str, request: Request) -> dict[str, Any]:
+    with db.transaction() as conn:
+        session = require_session(request, conn, "doctor")
+        appointment = db.get_appointment(conn, session["clinic_id"], appointment_id)
+        if not appointment or appointment["doctor_id"] != session.get("doctor_id"):
+            raise db.DomainError("Appointment not found.", 404, "appointment_not_found")
+        cleared = db.clear_appointment(conn, session["clinic_id"], appointment_id, session["user_id"])
+    events.publish("appointment_cleared", {
+        "clinicId": session["clinic_id"],
+        "doctorId": cleared["doctor_id"],
+        "appointmentId": appointment_id,
+        "source": "website",
+    })
+    return {"appointment": cleared}
+
+
 @app.get("/api/portal/waitlist")
 def portal_waitlist(request: Request) -> dict[str, Any]:
     with db.db() as conn:

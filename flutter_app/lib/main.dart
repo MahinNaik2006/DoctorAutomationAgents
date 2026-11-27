@@ -31,11 +31,23 @@ const Map<String, Map<String, String>> uiText = {
     'listening': 'Listening...',
     'sos': 'SOS 112',
     'book': 'Book first slot',
+    'bookSlot': 'Book selected slot',
     'booking': 'Booking...',
     'myAppts': 'My appointments',
     'noAppts': 'No appointments yet',
     'cancel': 'Cancel',
     'refresh': 'Refresh',
+    'login': 'Doctor login',
+    'email': 'Email',
+    'password': 'Password',
+    'loginBtn': 'Sign in',
+    'guest': 'Continue as guest',
+    'logout': 'Sign out',
+    'appointments': 'Appointments',
+    'reports': 'Reports',
+    'noReports': 'No reports yet',
+    'needLogin': 'Sign in to see your reports',
+    'signedIn': 'Signed in',
   },
   'hi': {
     'doctors': 'पेशेवर के अनुसार डॉक्टर',
@@ -55,11 +67,23 @@ const Map<String, Map<String, String>> uiText = {
     'listening': 'सुन रहा हूँ...',
     'sos': 'SOS 112',
     'book': 'पहला स्लॉट बुक करें',
+    'bookSlot': 'चुना हुआ स्लॉट बुक करें',
     'booking': 'बुकिंग...',
     'myAppts': 'मेरे अपॉइंटमेंट',
     'noAppts': 'अभी कोई अपॉइंटमेंट नहीं',
     'cancel': 'रद्द करें',
     'refresh': 'रिफ़्रेश',
+    'login': 'डॉक्टर लॉगिन',
+    'email': 'ईमेल',
+    'password': 'पासवर्ड',
+    'loginBtn': 'साइन इन',
+    'guest': 'अतिथि के रूप में जारी रखें',
+    'logout': 'साइन आउट',
+    'appointments': 'अपॉइंटमेंट',
+    'reports': 'रिपोर्ट',
+    'noReports': 'अभी कोई रिपोर्ट नहीं',
+    'needLogin': 'रिपोर्ट देखने के लिए साइन इन करें',
+    'signedIn': 'साइन इन हो गया',
   },
   'kn': {
     'doctors': 'ವೃತ್ತಿಯನ್ವಯ ವೈದ್ಯರು',
@@ -79,19 +103,133 @@ const Map<String, Map<String, String>> uiText = {
     'listening': 'ಕೇಳುತ್ತಿದೆ...',
     'sos': 'SOS 112',
     'book': 'ಮೊದಲ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
+    'bookSlot': 'ಆಯ್ಕೆ ಮಾಡಿದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
     'booking': 'ಬುಕ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
     'myAppts': 'ನನ್ನ ಅಪಾಯಿಂಟ್ಮೆಂಟ್\u200Cಗಳು',
     'noAppts': 'ಇನ್ನೂ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಇಲ್ಲ',
     'cancel': 'ರದ್ದುಮಾಡಿ',
     'refresh': 'ರಿಫ್ರೆಶ್',
+    'login': 'ವೈದ್ಯರ ಲಾಗಿನ್',
+    'email': 'ಇಮೇಲ್',
+    'password': 'ಪಾಸ್\u200Cವರ್ಡ್',
+    'loginBtn': 'ಸೈನ್ ಇನ್',
+    'guest': 'ಅತಿಥಿಯಾಗಿ ಮುಂದುವರಿಯಿರಿ',
+    'logout': 'ಸೈನ್ ಔಟ್',
+    'appointments': 'ಅಪಾಯಿಂಟ್ಮೆಂಟ್\u200Cಗಳು',
+    'reports': 'ವರದಿಗಳು',
+    'noReports': 'ಇನ್ನೂ ವರದಿಗಳಿಲ್ಲ',
+    'needLogin': 'ವರದಿಗಳನ್ನು ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ',
+    'signedIn': 'ಸೈನ್ ಇನ್ ಆಗಿದೆ',
   },
 };
 
 const Map<String, List<String>> quickPrompts = {
-  'en': ['Check available slots', 'Skin rash', 'Fever', 'Chest pain'],
-  'hi': ['उपलब्ध स्लॉट बताएं', 'त्वचा पर दाद', 'बुखार', 'छाती दर्द'],
-  'kn': ['ಲಭ್ಯವಿರುವ ಸ್ಲಾಟ್ ತೋರಿಸಿ', 'ಚರ್ಮ ದದ್ದು', 'ಜ್ವರ', 'ಎದೆ ನೋವು'],
+  'en': ['Check available slots', 'Book at 10:30', 'Book between 2 and 4', 'Fever'],
+  'hi': ['उपलब्ध स्लॉट बताएं', '10:30 पर बुक करें', '2 से 4 के बीच बुक करें', 'बुखार'],
+  'kn': ['ಲಭ್ಯವಿರುವ ಸ್ಲಾಟ್ ತೋರಿಸಿ', '10:30 ಕ್ಕೆ ಬುಕ್ ಮಾಡಿ', '2 ರಿಂದ 4 ರ ನಡುವೆ ಬುಕ್ ಮಾಡಿ', 'ಜ್ವರ'],
 };
+
+int? _parseClockText(String text) {
+  final pattern = RegExp(r'\b(\d{1,2})(?::|\.| )?([0-5]\d)?\s*(am|pm)?\b', caseSensitive: false);
+  for (final match in pattern.allMatches(text)) {
+    var hour = int.tryParse(match.group(1)!) ?? -1;
+    final minute = int.tryParse(match.group(2) ?? '0') ?? 0;
+    final period = match.group(3)?.toLowerCase();
+    if (hour < 0 || hour > 23 || minute > 59) continue;
+    if (period != null) {
+      hour = hour % 12;
+      if (period == 'pm') hour += 12;
+    }
+    return hour * 60 + minute;
+  }
+  return null;
+}
+
+int _slotMinutes(String slot) {
+  final parts = slot.trim().split(RegExp(r'[:.]'));
+  return (int.tryParse(parts.first) ?? 0) * 60 + (int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0);
+}
+
+String? _firstSlotInRange(List<String> slots, int start, int end) {
+  for (final slot in slots) {
+    final minutes = _slotMinutes(slot);
+    if (minutes >= start && minutes <= end) return slot;
+  }
+  return null;
+}
+
+String? _nearestSlot(List<String> slots, int target) {
+  if (slots.isEmpty) return null;
+  var best = slots.first;
+  var distance = (_slotMinutes(best) - target).abs();
+  for (final slot in slots.skip(1)) {
+    final nextDistance = (_slotMinutes(slot) - target).abs();
+    if (nextDistance < distance) {
+      best = slot;
+      distance = nextDistance;
+    }
+  }
+  return best;
+}
+
+String? pickRequestedSlot(String utterance, List<String> slots) {
+  if (slots.isEmpty) return null;
+  final text = utterance.toLowerCase();
+  if (text.contains(RegExp(r'\b(first|early|earliest|next|पहला|पहले|ಮೊದಲು|ಮೊದಲ)\b'))) return slots.first;
+  if (text.contains(RegExp(r'\b(last|latest|late|अंतिम|ಕೊನೆಯ)\b'))) return slots.last;
+
+  final range = RegExp(r'\b(?:between|from)\s+(.+?)\s+(?:and|to)\s+(.+)', caseSensitive: false).firstMatch(text);
+  if (range != null) {
+    var startText = range.group(1)!;
+    var endText = range.group(2)!;
+    var start = _parseClockText(startText);
+    var end = _parseClockText(endText);
+    if (start != null && end != null) {
+      final hasPeriod = startText.contains(RegExp(r'am|pm')) || endText.contains(RegExp(r'am|pm'));
+      if (!hasPeriod && start < 8 * 60 && end < 8 * 60) {
+        start += 12 * 60;
+        end += 12 * 60;
+      }
+      if (end < start) end += 12 * 60;
+      final inRange = _firstSlotInRange(slots, start, end);
+      if (inRange != null) return inRange;
+    }
+  }
+
+  final after = RegExp(r'\b(?:after|from)\s+(.+)', caseSensitive: false).firstMatch(text);
+  if (after != null) {
+    final target = _parseClockText(after.group(1)!);
+    if (target != null) {
+      final inRange = _firstSlotInRange(slots, target, 24 * 60);
+      if (inRange != null) return inRange;
+    }
+  }
+
+  final before = RegExp(r'\bbefore\s+(.+)', caseSensitive: false).firstMatch(text);
+  if (before != null) {
+    final target = _parseClockText(before.group(1)!);
+    if (target != null) {
+      final inRange = _firstSlotInRange(slots, 0, target);
+      if (inRange != null) return inRange;
+    }
+  }
+
+  final daypart = <RegExp, List<int>>{
+    RegExp(r'morning|सुबह|ಬೆಳಿಗ್ಗೆ'): [5 * 60, 12 * 60],
+    RegExp(r'afternoon|दोपहर|ಮಧ್ಯಾಹ್ನ'): [12 * 60, 17 * 60],
+    RegExp(r'evening|शाम|ಸಂಜೆ'): [17 * 60, 21 * 60],
+  };
+  for (final entry in daypart.entries) {
+    if (text.contains(entry.key)) {
+      final inRange = _firstSlotInRange(slots, entry.value[0], entry.value[1]);
+      if (inRange != null) return inRange;
+    }
+  }
+
+  final target = _parseClockText(text);
+  if (target != null) return _nearestSlot(slots, target);
+  return slots.first;
+}
 
 class MediBookApp extends StatelessWidget {
   const MediBookApp({super.key});
@@ -147,6 +285,8 @@ class _VoiceHomeState extends State<VoiceHome> {
   final TextEditingController _baseController = TextEditingController(text: apiBase);
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _inputController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController(text: 'arjun.nair@northstar.demo');
+  final TextEditingController _passwordController = TextEditingController(text: 'Demo@12345');
   final FocusNode _phoneFocus = FocusNode();
   final List<_ChatLine> _chat = [];
   StreamSubscription<Map<String, dynamic>>? _speechSubscription;
@@ -157,17 +297,91 @@ class _VoiceHomeState extends State<VoiceHome> {
   String _syncStatus = 'connecting';
   String _syncMessage = 'Waiting for website updates';
   String _partialText = '';
+  String _sessionCookie = '';
+  String _loginError = '';
+  String _doctorName = '';
   bool _busy = false;
   bool _bookingBusy = false;
   bool _liveMode = false;
   bool _listening = false;
+  bool _showLogin = true;
+  bool _loginBusy = false;
+  int _tab = 0;
+  bool _reportsLoading = false;
   List<_Doctor> _doctors = [];
   List<Map<String, dynamic>> _appointments = [];
+  List<Map<String, dynamic>> _reports = [];
+  Map<String, dynamic> _reportSummary = {};
   _Doctor? _selected;
   Map<String, dynamic>? _reply;
+  String _selectedSlot = '';
+  String _lastRequest = '';
 
   String get _base => _baseController.text.trim().replaceAll(RegExp(r'/$'), '');
   Map<String, String> get _t => uiText[_language]!;
+  Map<String, String> get _authHeaders => _sessionCookie.isEmpty ? const {} : {'Cookie': _sessionCookie.split(';').first};
+
+  Future<void> _login() async {
+    if (_loginBusy) return;
+    setState(() {
+      _loginBusy = true;
+      _loginError = '';
+    });
+    try {
+      final response = await postJsonWithHeaders('$_base/api/portal/doctor/login', {
+        'clinicId': '',
+        'email': _emailController.text.trim(),
+        'password': _passwordController.text,
+      });
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final cookie = response.headers['set-cookie'] ?? '';
+      if (cookie.isEmpty) throw Exception('Session cookie missing');
+      final user = decoded['user'] as Map<String, dynamic>? ?? {};
+      if (!mounted) return;
+      setState(() {
+        _sessionCookie = cookie;
+        _doctorName = user['name']?.toString() ?? 'Doctor';
+        _showLogin = false;
+        _tab = 2;
+        _status = '${_t['signedIn']!}: $_doctorName';
+      });
+      await _loadReports();
+      await speak('Signed in as $_doctorName', _language);
+    } catch (error) {
+      if (mounted) setState(() => _loginError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loginBusy = false);
+    }
+  }
+
+  Future<void> _loadReports() async {
+    if (_sessionCookie.isEmpty) return;
+    setState(() => _reportsLoading = true);
+    try {
+      final decoded = jsonDecode(await getJson('$_base/api/portal/doctor/reports', headers: _authHeaders)) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _reports = (decoded['reports'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+        _reportSummary = Map<String, dynamic>.from(decoded['summary'] as Map? ?? {});
+      });
+    } catch (error) {
+      if (mounted) setState(() => _loginError = error.toString());
+    } finally {
+      if (mounted) setState(() => _reportsLoading = false);
+    }
+  }
+
+  void _logout() {
+    setState(() {
+      _sessionCookie = '';
+      _doctorName = '';
+      _reports = [];
+      _reportSummary = {};
+      _showLogin = true;
+      _tab = 0;
+      _status = 'Ready';
+    });
+  }
 
   String _normalizedPhone() {
     var digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
@@ -213,6 +427,8 @@ class _VoiceHomeState extends State<VoiceHome> {
     _baseController.dispose();
     _phoneController.dispose();
     _inputController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     _phoneFocus.dispose();
     super.dispose();
   }
@@ -281,6 +497,7 @@ class _VoiceHomeState extends State<VoiceHome> {
         'appointment_booked': 'Website booked an appointment',
         'appointment_confirmed': 'Website confirmed an appointment',
         'appointment_cancelled': 'Website cancelled an appointment',
+        'appointment_cleared': 'Doctor cleared an appointment',
         'report_created': 'Doctor added a report',
         'report_updated': 'Doctor updated a report',
       },
@@ -288,6 +505,7 @@ class _VoiceHomeState extends State<VoiceHome> {
         'appointment_booked': 'वेबसाइट ने अपॉइंटमेंट बुक किया',
         'appointment_confirmed': 'वेबसाइट ने अपॉइंटमेंट कन्फर्म किया',
         'appointment_cancelled': 'वेबसाइट ने अपॉइंटमेंट रद्द किया',
+        'appointment_cleared': 'डॉक्टर ने अपॉइंटमेंट हटाया',
         'report_created': 'डॉक्टर ने रिपोर्ट जोड़ी',
         'report_updated': 'डॉक्टर ने रिपोर्ट अपडेट की',
       },
@@ -295,6 +513,7 @@ class _VoiceHomeState extends State<VoiceHome> {
         'appointment_booked': 'ವೆಬ್\u200Cಸೈಟ್ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿದೆ',
         'appointment_confirmed': 'ವೆಬ್\u200Cಸೈಟ್ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ದೃಢಪಡಿಸಿದೆ',
         'appointment_cancelled': 'ವೆಬ್\u200Cಸೈಟ್ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ರದ್ದುಗೊಳಿಸಿದೆ',
+        'appointment_cleared': 'ವೈದ್ಯರು ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ತೆಗೆದುಹಾಕಿದರು',
         'report_created': 'ವೈದ್ಯರು ವರದಿ ಸೇರಿಸಿದರು',
         'report_updated': 'ವೈದ್ಯರು ವರದಿ ನವೀಕರಿಸಿದರು',
       },
@@ -334,6 +553,9 @@ class _VoiceHomeState extends State<VoiceHome> {
     final date = _reply?['date']?.toString() ?? '';
     final slots = (_reply?['slots'] as List<dynamic>? ?? []).cast<String>();
     if (doctor == null || date.isEmpty || slots.isEmpty || _bookingBusy) return;
+    final chosenSlot = _selectedSlot.isNotEmpty && slots.contains(_selectedSlot)
+        ? _selectedSlot
+        : pickRequestedSlot(_lastRequest, slots) ?? slots.first;
     if (!_requirePhone()) return;
     setState(() => _bookingBusy = true);
     try {
@@ -341,7 +563,7 @@ class _VoiceHomeState extends State<VoiceHome> {
         'doctorId': doctor.id,
         'phone': _normalizedPhone(),
         'date': date,
-        'time': slots.first,
+        'time': chosenSlot,
         'language': _language,
       })) as Map<String, dynamic>;
       final speech = decoded['speech']?.toString() ?? 'Appointment confirmed.';
@@ -453,9 +675,13 @@ class _VoiceHomeState extends State<VoiceHome> {
         'phone': _normalizedPhone(),
       });
       final reply = jsonDecode(raw) as Map<String, dynamic>;
+      final available = (reply['slots'] as List<dynamic>? ?? []).cast<String>();
+      final picked = pickRequestedSlot(utterance, available);
       if (!mounted) return;
       setState(() {
         _reply = reply;
+        _lastRequest = utterance;
+        _selectedSlot = picked ?? (available.isEmpty ? '' : available.first);
         _chat.add(_ChatLine(false, reply['speech']?.toString() ?? ''));
         _status = reply['intent']?.toString() ?? 'done';
       });
@@ -473,8 +699,7 @@ class _VoiceHomeState extends State<VoiceHome> {
 
   @override
   Widget build(BuildContext context) {
-    final doctor = _selected;
-    final slots = (_reply?['slots'] as List<dynamic>? ?? []).cast<String>();
+    if (_showLogin) return _loginPage();
     return Scaffold(
       backgroundColor: black,
       appBar: AppBar(
@@ -490,25 +715,72 @@ class _VoiceHomeState extends State<VoiceHome> {
           ],
         ),
         actions: [
+          if (_sessionCookie.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.logout, color: orange),
+              onPressed: _logout,
+              tooltip: _t['logout'],
+            ),
           IconButton(
             icon: const Icon(Icons.refresh, color: orange),
-            onPressed: _loadDoctors,
+            onPressed: () {
+              if (_tab == 0) _loadDoctors();
+              if (_tab == 1) _loadAppointments();
+              if (_tab == 2) _loadReports();
+            },
             tooltip: 'Refresh',
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: _fieldCard(_t['backend']!, _baseController, () {
+              _subscribeEvents();
+              _loadDoctors();
+              if (_sessionCookie.isNotEmpty) _loadReports();
+            }, onChanged: (_) => _subscribeEvents()),
+          ),
+        ),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          _voicePage(),
+          _appointmentsPage(),
+          _reportsPage(),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        backgroundColor: const Color(0xFF141414),
+        selectedItemColor: orange,
+        unselectedItemColor: Colors.white70,
+        currentIndex: _tab,
+        onTap: (index) {
+          setState(() => _tab = index);
+          if (index == 1) _loadAppointments();
+          if (index == 2) _loadReports();
+        },
+        items: [
+          BottomNavigationBarItem(icon: const Icon(Icons.mic), label: _t['ai']),
+          BottomNavigationBarItem(icon: const Icon(Icons.event_note), label: _t['appointments']),
+          BottomNavigationBarItem(icon: const Icon(Icons.description), label: _t['reports']),
+        ],
+      ),
+    );
+  }
+
+  Widget _voicePage() {
+    final doctor = _selected;
+    final slots = (_reply?['slots'] as List<dynamic>? ?? []).cast<String>();
+    final activeSlot = _selectedSlot.isNotEmpty && slots.contains(_selectedSlot) ? _selectedSlot : (slots.isEmpty ? '' : slots.first);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
               _languageSwitch(),
-              const SizedBox(height: 14),
-              _fieldCard(_t['backend']!, _baseController, () {
-                _subscribeEvents();
-                _loadDoctors();
-              }, onChanged: (_) => _subscribeEvents()),
               const SizedBox(height: 14),
               Text(_t['doctors']!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
@@ -680,16 +952,32 @@ class _VoiceHomeState extends State<VoiceHome> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              '${_t['next']!}: ${_reply?['date'] ?? ''} · ${slots.take(4).join(', ')}',
+                              '${_t['next']!}: ${_reply?['date'] ?? ''}',
                               style: const TextStyle(color: orange, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: slots.take(8).map((slot) => ChoiceChip(
+                                label: Text(slot),
+                                selected: activeSlot == slot,
+                                selectedColor: orange,
+                                backgroundColor: const Color(0xFF242424),
+                                side: const BorderSide(color: orange),
+                                labelStyle: TextStyle(color: activeSlot == slot ? black : Colors.white),
+                                onSelected: (_) => setState(() => _selectedSlot = slot),
+                              )).toList(),
+                            ),
+                            const SizedBox(height: 10),
                             ElevatedButton.icon(
                               onPressed: _bookingBusy ? null : _bookSlot,
                               icon: _bookingBusy
                                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: black, strokeWidth: 2))
                                   : const Icon(Icons.event_available),
-                              label: Text(_bookingBusy ? _t['booking']! : _t['book']!),
+                              label: Text(_bookingBusy
+                                  ? _t['booking']!
+                                  : '${_t['bookSlot']!}${activeSlot.isEmpty ? '' : ' · $activeSlot'}'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: orange,
                                 foregroundColor: black,
@@ -833,6 +1121,307 @@ class _VoiceHomeState extends State<VoiceHome> {
               ),
             ],
           ),
+        ),
+      );
+  }
+
+  Widget _loginPage() {
+    return Scaffold(
+      backgroundColor: black,
+      appBar: AppBar(
+        backgroundColor: black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Row(
+          children: const [
+            Icon(Icons.local_hospital, color: orange),
+            SizedBox(width: 10),
+            Text('MediBook', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text(' Login', style: TextStyle(color: orange, fontWeight: FontWeight.w800)),
+          ],
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: _fieldCard(_t['backend']!, _baseController, null, onChanged: (_) => _subscribeEvents()),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _languageSwitch(),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141414),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: orange),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.login, color: orange),
+                        const SizedBox(width: 8),
+                        Text(_t['login']!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _fieldCard(_t['email']!, _emailController, null, keyboard: TextInputType.emailAddress),
+                    const SizedBox(height: 12),
+                    _fieldCard(_t['password']!, _passwordController, null),
+                    const SizedBox(height: 14),
+                    if (_loginError.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(_loginError, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                      ),
+                    ElevatedButton.icon(
+                      onPressed: _loginBusy ? null : _login,
+                      icon: _loginBusy
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: black, strokeWidth: 2))
+                          : const Icon(Icons.login),
+                      label: Text(_loginBusy ? '...' : _t['loginBtn']!),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: orange,
+                        foregroundColor: black,
+                        minimumSize: const Size(0, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _showLogin = false),
+                      icon: const Icon(Icons.person_off),
+                      label: Text(_t['guest']!),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: orange,
+                        side: const BorderSide(color: orange),
+                        minimumSize: const Size(0, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _appointmentsPage() {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _fieldCard(_t['phone']!, _phoneController, _loadAppointments,
+                keyboard: TextInputType.phone, focusNode: _phoneFocus, hint: '9876543210'),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF141414),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: orange),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.event_note, color: orange),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(_t['appointments']!,
+                            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh, color: orange),
+                        onPressed: _loadAppointments,
+                        tooltip: _t['refresh'],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (_appointments.isEmpty)
+                    Text(_t['noAppts']!, style: const TextStyle(color: Colors.white54))
+                  else
+                    ..._appointments.map(
+                      (item) => Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF242424),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${item['doctor_name'] ?? ''} · ${item['date'] ?? ''} ${item['time'] ?? ''}',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${item['status'] ?? ''} · ${item['service_name'] ?? ''}',
+                                    style: const TextStyle(color: orange, fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if ((item['status']?.toString() ?? '') != 'cancelled')
+                              TextButton(
+                                onPressed: () => _cancelAppointment(item['id'].toString()),
+                                child: Text(_t['cancel']!, style: const TextStyle(color: Colors.redAccent)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _reportsPage() {
+    if (_sessionCookie.isEmpty) {
+      return SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock, color: orange, size: 48),
+                const SizedBox(height: 12),
+                Text(_t['needLogin']!, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 16)),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => setState(() => _showLogin = true),
+                  icon: const Icon(Icons.login),
+                  label: Text(_t['loginBtn']!),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: orange,
+                    foregroundColor: black,
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final summary = <String, int>{
+      'total': _reportSummary['total'] ?? 0,
+      'pending': _reportSummary['pending'] ?? 0,
+      'urgent': _reportSummary['urgent'] ?? 0,
+    };
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${_t['signedIn']!}: $_doctorName',
+                style: const TextStyle(color: orange, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: summary.entries
+                  .map((item) => Chip(
+                        label: Text('${item.key}: ${item.value}'),
+                        backgroundColor: const Color(0xFF242424),
+                        side: const BorderSide(color: orange),
+                        labelStyle: const TextStyle(color: Colors.white),
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF141414),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: orange),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.description, color: orange),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(_t['reports']!,
+                            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      _reportsLoading
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: orange, strokeWidth: 2))
+                          : IconButton(
+                              icon: const Icon(Icons.refresh, color: orange),
+                              onPressed: _loadReports,
+                              tooltip: _t['refresh'],
+                            ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (_reports.isEmpty)
+                    Text(_t['noReports']!, style: const TextStyle(color: Colors.white54))
+                  else
+                    ..._reports.map(
+                      (item) => Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF242424),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item['patient_name'] ?? ''} · ${item['title'] ?? ''}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${item['type'] ?? ''} · ${item['status'] ?? ''} · ${item['priority'] ?? ''}',
+                              style: const TextStyle(color: orange, fontSize: 12),
+                            ),
+                            if ((item['due_date']?.toString() ?? '').isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text('Due ${item['due_date']}',
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

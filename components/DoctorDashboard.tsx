@@ -67,6 +67,7 @@ export default function DoctorDashboard() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [clearingId, setClearingId] = useState("");
   const [liveStatus, setLiveStatus] = useState("connecting");
   const [liveMessage, setLiveMessage] = useState("Waiting for phone and website updates");
 
@@ -120,6 +121,7 @@ export default function DoctorDashboard() {
           appointment_booked: "New appointment",
           appointment_confirmed: "Appointment confirmed",
           appointment_cancelled: "Appointment cancelled",
+          appointment_cleared: "Appointment cleared",
           report_created: "New report",
           report_updated: "Report updated",
           voice_request: "Phone voice request",
@@ -196,6 +198,21 @@ export default function DoctorDashboard() {
       setRules((current) => current.filter((rule) => rule.id !== id));
     } catch (cause) {
       setError((cause as Error).message);
+    }
+  }
+
+  async function clearAppointment(id: string) {
+    if (!window.confirm("Clear this appointment from your workspace?")) return;
+    setClearingId(id);
+    setError("");
+    try {
+      await portalFetch(`/api/portal/bookings/${encodeURIComponent(id)}/clear`, { method: "POST" });
+      setNotice("Appointment cleared from your workspace.");
+      await load();
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setClearingId("");
     }
   }
 
@@ -356,7 +373,7 @@ export default function DoctorDashboard() {
           <h3>Your appointments</h3>
           {appointments.length === 0 ? <p className="muted">No bookings yet. Publish your timings to get started.</p> : (
             <table>
-              <thead><tr><th>Patient</th><th>When</th><th>Problem</th><th>Source</th><th>Status</th></tr></thead>
+              <thead><tr><th>Patient</th><th>When</th><th>Problem</th><th>Source</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 {appointments.map((item) => (
                   <tr key={item.id}>
@@ -365,6 +382,11 @@ export default function DoctorDashboard() {
                     <td>{item.service_name || "Consultation"}</td>
                     <td><span className={`source-tag ${item.source || "website"}`}>{item.source === "voice" ? "Phone" : "Website"}</span></td>
                     <td><span className={`status ${item.status}`}>{item.status}</span></td>
+                    <td>
+                      <button className="ghost" type="button" disabled={clearingId === item.id} onClick={() => void clearAppointment(item.id)}>
+                        {clearingId === item.id ? "Clearing..." : "Clear"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

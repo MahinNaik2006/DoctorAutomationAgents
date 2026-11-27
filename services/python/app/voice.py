@@ -44,7 +44,7 @@ SPECIALTY_HINTS = {
 }
 
 EMERGENCY_WORDS = ["emergency", "heart attack", "chest pain", "आपातकालीन", "दिल का दौरा", "छाती दर्द", "ತುರ್ತು", "ಹೃದಯಾಘಾತ", "ಎದೆ ನೋವು"]
-SLOT_WORDS = ["slot", "available", "appointment", "schedule", "time", "calendar", "स्लॉट", "उपलब्ध", "अपॉइंटमेंट", "समय", "ಸ್ಲಾಟ್", "ಲಭ್ಯ", "ಅಪಾಯಿಂಟ್ಮೆಂಟ್", "ಸಮಯ"]
+SLOT_WORDS = ["slot", "available", "appointment", "schedule", "time", "calendar", "book", "booking", "बुक", "अपॉइंटमेंट", "स्लॉट", "उपलब्ध", "समय", "ಬುಕ್", "ಅಪಾಯಿಂಟ್ಮೆಂಟ್", "ಸ್ಲಾಟ್", "ಲಭ್ಯ", "ಸಮಯ"]
 
 
 def detect_language(language: str, transcript: str) -> str:

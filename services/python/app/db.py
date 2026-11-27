@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   connector_id TEXT NOT NULL DEFAULT 'mock', external_appointment_id TEXT,
   language TEXT NOT NULL DEFAULT 'en', source TEXT NOT NULL DEFAULT 'widget',
   safety_flags TEXT NOT NULL DEFAULT '[]', handoff_note TEXT,
+  cleared_at TEXT NOT NULL DEFAULT '',
   version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS appointments_active_slot
@@ -239,6 +240,9 @@ def init_db() -> None:
         doctor_columns = {str(item["name"]) for item in conn.execute("PRAGMA table_info(doctors)").fetchall()}
         if "phone" not in doctor_columns:
             conn.execute("ALTER TABLE doctors ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
+        appointment_columns = {str(item["name"]) for item in conn.execute("PRAGMA table_info(appointments)").fetchall()}
+        if "cleared_at" not in appointment_columns:
+            conn.execute("ALTER TABLE appointments ADD COLUMN cleared_at TEXT NOT NULL DEFAULT ''")
         _seed_doctor_phones(conn)
         _seed_categories(conn)
         _seed_doctor_users(conn)
@@ -607,10 +611,26 @@ def cancel_appointment(conn: sqlite3.Connection, clinic_id: str, appointment_id:
     return get_appointment(conn, clinic_id, appointment_id)
 
 
+def clear_appointment(conn: sqlite3.Connection, clinic_id: str, appointment_id: str, actor_id: str = "") -> dict[str, Any]:
+    appointment = get_appointment(conn, clinic_id, appointment_id)
+    if not appointment:
+        raise DomainError("Appointment not found.", 404, "appointment_not_found")
+    stamp = utcnow()
+    conn.execute(
+        """UPDATE appointments
+           SET cleared_at=?, status='cancelled', cancellation_reason='doctor_cleared',
+               cancelled_at=COALESCE(NULLIF(cancelled_at, ''), ?), updated_at=?, version=version+1
+           WHERE id=? AND clinic_id=?""",
+        (stamp, stamp, stamp, appointment_id, clinic_id),
+    )
+    add_audit(conn, clinic_id, "doctor", actor_id, "appointment.cleared", "appointment", appointment_id, {"doctorId": appointment["doctor_id"]})
+    return get_appointment(conn, clinic_id, appointment_id)
+
+
 def list_appointments(conn: sqlite3.Connection, clinic_id: str, patient_id: str | None = None, doctor_id: str | None = None) -> list[dict[str, Any]]:
     sql = """SELECT a.*, d.name AS doctor_name, d.specialty, s.name AS service_name
-             FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN services s ON s.id = a.service_id
-             WHERE a.clinic_id = ?"""
+              FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN services s ON s.id = a.service_id
+              WHERE a.clinic_id = ? AND (a.cleared_at IS NULL OR a.cleared_at = '')"""
     params: list[Any] = [clinic_id]
     if patient_id:
         sql += " AND a.patient_id = ?"
