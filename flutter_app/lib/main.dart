@@ -1,0 +1,794 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import 'api_client.dart' if (dart.library.html) 'api_client_web.dart';
+import 'platform_channels.dart' if (dart.library.html) 'platform_channels_web.dart';
+
+void main() => runApp(const MediBookApp());
+
+const Color orange = Color(0xFFFF7A1A);
+const Color black = Color(0xFF0B0B0B);
+
+const Map<String, Map<String, String>> uiText = {
+  'en': {
+    'doctors': 'Doctors by profession',
+    'call': 'Call doctor',
+    'sms': 'Send SMS',
+    'ai': 'AI phone assistant',
+    'hint': 'Speak or type your request...',
+    'status': 'Status',
+    'backend': 'Backend URL',
+    'phone': 'Your mobile number',
+    'next': 'Next opening',
+    'send': 'Send to AI',
+    'liveStart': 'Start live talk',
+    'liveStop': 'Stop live talk',
+    'listening': 'Listening...',
+    'sos': 'SOS 112',
+    'book': 'Book first slot',
+    'booking': 'Booking...',
+    'myAppts': 'My appointments',
+    'noAppts': 'No appointments yet',
+    'cancel': 'Cancel',
+    'refresh': 'Refresh',
+  },
+  'hi': {
+    'doctors': 'पेशेवर के अनुसार डॉक्टर',
+    'call': 'डॉक्टर को कॉल करें',
+    'sms': 'SMS भेजें',
+    'ai': 'AI फ़ोन सहायक',
+    'hint': 'अपना अनुरोध बोलें या लिखें...',
+    'status': 'स्थिति',
+    'backend': 'बैकएंड URL',
+    'phone': 'आपका मोबाइल नंबर',
+    'next': 'अगला खुला समय',
+    'send': 'AI को भेजें',
+    'liveStart': 'लाइव बातचीत शुरू करें',
+    'liveStop': 'लाइव बातचीत रोकें',
+    'listening': 'सुन रहा हूँ...',
+    'sos': 'SOS 112',
+    'book': 'पहला स्लॉट बुक करें',
+    'booking': 'बुकिंग...',
+    'myAppts': 'मेरे अपॉइंटमेंट',
+    'noAppts': 'अभी कोई अपॉइंटमेंट नहीं',
+    'cancel': 'रद्द करें',
+    'refresh': 'रिफ़्रेश',
+  },
+  'kn': {
+    'doctors': 'ವೃತ್ತಿಯನ್ವಯ ವೈದ್ಯರು',
+    'call': 'ವೈದ್ಯರಿಗೆ ಕರೆ',
+    'sms': 'SMS ಕಳುಹಿಸಿ',
+    'ai': 'AI ಫೋನ್ ಸಹಾಯಕ',
+    'hint': 'ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಹೇಳಿ ಅಥವಾ ಬರೆಯ್ಯಿರಿ...',
+    'status': 'ಸ್ಥಿತಿ',
+    'backend': 'ಬ್ಯಾಕೆಂಡ್ URL',
+    'phone': 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
+    'next': 'ಮುಂದಿನ ಲಭ್ಯತೆ',
+    'send': 'AI ಗೆ ಕಳುಹಿಸಿ',
+    'liveStart': 'ಲೈವ್ ಮಾತುಕತೆ ಪ್ರಾರಂಭಿಸಿ',
+    'liveStop': 'ಲೈವ್ ಮಾತುಕತೆ ನಿಲ್ಲಿಸಿ',
+    'listening': 'ಕೇಳುತ್ತಿದೆ...',
+    'sos': 'SOS 112',
+    'book': 'ಮೊದಲ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
+    'booking': 'ಬುಕ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
+    'myAppts': 'ನನ್ನ ಅಪಾಯಿಂಟ್ಮೆಂಟ್\u200Cಗಳು',
+    'noAppts': 'ಇನ್ನೂ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಇಲ್ಲ',
+    'cancel': 'ರದ್ದುಮಾಡಿ',
+    'refresh': 'ರಿಫ್ರೆಶ್',
+  },
+};
+
+const Map<String, List<String>> quickPrompts = {
+  'en': ['Check available slots', 'Skin rash', 'Fever', 'Chest pain'],
+  'hi': ['उपलब्ध स्लॉट बताएं', 'त्वचा पर दाद', 'बुखार', 'छाती दर्द'],
+  'kn': ['ಲಭ್ಯವಿರುವ ಸ್ಲಾಟ್ ತೋರಿಸಿ', 'ಚರ್ಮ ದದ್ದು', 'ಜ್ವರ', 'ಎದೆ ನೋವು'],
+};
+
+class MediBookApp extends StatelessWidget {
+  const MediBookApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'MediBook Voice',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: orange, brightness: Brightness.dark),
+        scaffoldBackgroundColor: black,
+      ),
+      home: const VoiceHome(),
+    );
+  }
+}
+
+class VoiceHome extends StatefulWidget {
+  const VoiceHome({super.key});
+
+  @override
+  State<VoiceHome> createState() => _VoiceHomeState();
+}
+
+class _Doctor {
+  _Doctor(this.id, this.name, this.specialty, this.phone);
+
+  final String id;
+  final String name;
+  final String specialty;
+  final String phone;
+
+  factory _Doctor.fromJson(Map<String, dynamic> json) {
+    return _Doctor(
+      json['id']?.toString() ?? '',
+      json['name']?.toString() ?? 'Doctor',
+      json['specialty']?.toString() ?? '',
+      json['phone']?.toString() ?? '',
+    );
+  }
+}
+
+class _ChatLine {
+  _ChatLine(this.mine, this.text);
+
+  final bool mine;
+  final String text;
+}
+
+class _VoiceHomeState extends State<VoiceHome> {
+  final TextEditingController _baseController = TextEditingController(text: apiBase);
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _inputController = TextEditingController();
+  final List<_ChatLine> _chat = [];
+  StreamSubscription<Map<String, dynamic>>? _speechSubscription;
+
+  String _language = 'en';
+  String _status = 'Ready';
+  String _partialText = '';
+  bool _busy = false;
+  bool _bookingBusy = false;
+  bool _liveMode = false;
+  bool _listening = false;
+  List<_Doctor> _doctors = [];
+  List<Map<String, dynamic>> _appointments = [];
+  _Doctor? _selected;
+  Map<String, dynamic>? _reply;
+
+  String get _base => _baseController.text.trim().replaceAll(RegExp(r'/$'), '');
+  Map<String, String> get _t => uiText[_language]!;
+
+  @override
+  void initState() {
+    super.initState();
+    _speechSubscription = speechEvents().listen(
+      _handleSpeechEvent,
+      onError: (error) {
+        if (mounted) setState(() => _status = 'Mic error: $error');
+      },
+    );
+    _loadDoctors();
+  }
+
+  @override
+  void dispose() {
+    _speechSubscription?.cancel();
+    stopSpeech();
+    _baseController.dispose();
+    _phoneController.dispose();
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadDoctors() async {
+    setState(() {
+      _busy = true;
+      _status = 'Loading doctors...';
+    });
+    try {
+      final decoded = jsonDecode(await getJson('$_base/api/voice/doctors')) as Map<String, dynamic>;
+      final list = (decoded['doctors'] as List<dynamic>? ?? [])
+          .map((item) => _Doctor.fromJson(item as Map<String, dynamic>))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _doctors = list;
+        _selected = list.isEmpty ? null : (_selected ?? list.first);
+        _status = '${list.length} doctors loaded';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Backend unavailable: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Uri _voiceUri(String path) {
+    return Uri.parse('$_base$path').replace(queryParameters: {'phone': _phoneController.text.trim()});
+  }
+
+  Future<void> _loadAppointments() async {
+    if (_phoneController.text.trim().isEmpty) {
+      if (mounted) setState(() => _appointments = []);
+      return;
+    }
+    try {
+      final decoded = jsonDecode(await getJson(_voiceUri('/api/voice/appointments').toString())) as Map<String, dynamic>;
+      final list = (decoded['appointments'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      if (mounted) setState(() => _appointments = list);
+    } catch (_) {
+      if (mounted) setState(() => _appointments = []);
+    }
+  }
+
+  Future<void> _bookSlot() async {
+    final doctor = _selected;
+    final date = _reply?['date']?.toString() ?? '';
+    final slots = (_reply?['slots'] as List<dynamic>? ?? []).cast<String>();
+    if (doctor == null || date.isEmpty || slots.isEmpty || _bookingBusy) return;
+    setState(() => _bookingBusy = true);
+    try {
+      final decoded = jsonDecode(await postJson('$_base/api/voice/bookings', {
+        'doctorId': doctor.id,
+        'phone': _phoneController.text.trim(),
+        'date': date,
+        'time': slots.first,
+        'language': _language,
+      })) as Map<String, dynamic>;
+      final speech = decoded['speech']?.toString() ?? 'Appointment confirmed.';
+      if (!mounted) return;
+      setState(() {
+        _chat.add(_ChatLine(false, speech));
+        _status = 'booked';
+      });
+      await speak(speech, _language);
+      await _loadAppointments();
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Booking error: $error');
+    } finally {
+      if (mounted) setState(() => _bookingBusy = false);
+    }
+  }
+
+  Future<void> _cancelAppointment(String id) async {
+    try {
+      await postJson(_voiceUri('/api/voice/appointments/$id/cancel').toString(), {});
+      await _loadAppointments();
+      if (mounted) setState(() => _status = 'appointment cancelled');
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Cancel error: $error');
+    }
+  }
+
+  Future<void> _sos() async {
+    final doctor = _selected;
+    await dialNumber('112');
+    if (doctor != null) {
+      await sendSms(doctor.phone, 'MediBook emergency from ${_phoneController.text.trim()}: please call me.');
+    }
+    await speak('Calling emergency help now.', _language);
+  }
+
+  void _handleSpeechEvent(Map<String, dynamic> event) {
+    if (!mounted) return;
+    final type = event['type']?.toString() ?? '';
+    final text = event['text']?.toString() ?? '';
+    if (type == 'partial') {
+      setState(() => _partialText = text);
+      return;
+    }
+    if (type == 'final' && text.isNotEmpty) {
+      setState(() {
+        _partialText = '';
+        _listening = false;
+      });
+      _ask(text, fromSpeech: true);
+      return;
+    }
+    if (type == 'error') {
+      setState(() {
+        _listening = false;
+        _partialText = '';
+        _status = 'Mic error: $text';
+      });
+      if (_liveMode) {
+        Future.delayed(const Duration(seconds: 1), () {
+          if (_liveMode && mounted) _startListening();
+        });
+      }
+    }
+  }
+
+  Future<void> _startListening() async {
+    final ok = await startSpeech(_language);
+    if (!mounted) return;
+    setState(() {
+      _listening = ok;
+      if (ok) _status = _t['listening']!;
+    });
+  }
+
+  Future<void> _toggleLive() async {
+    if (_liveMode) {
+      setState(() {
+        _liveMode = false;
+        _listening = false;
+        _partialText = '';
+      });
+      await stopSpeech();
+      return;
+    }
+    setState(() => _liveMode = true);
+    await _startListening();
+  }
+
+  Future<void> _ask(String pressed, {bool fromSpeech = false}) async {
+    final doctor = _selected;
+    if (doctor == null || _busy) return;
+    final utterance = (pressed.trim().isEmpty ? _inputController.text : pressed).trim();
+    if (utterance.isEmpty) return;
+
+    setState(() {
+      _busy = true;
+      if (fromSpeech) _listening = false;
+      _chat.add(_ChatLine(true, utterance));
+      _inputController.clear();
+      _status = 'AI is checking the calendar...';
+    });
+
+    try {
+      final raw = await postJson('$_base/api/voice/agent', {
+        'doctorId': doctor.id,
+        'language': _language,
+        'transcript': utterance,
+        'phone': _phoneController.text.trim(),
+      });
+      final reply = jsonDecode(raw) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _reply = reply;
+        _chat.add(_ChatLine(false, reply['speech']?.toString() ?? ''));
+        _status = reply['intent']?.toString() ?? 'done';
+      });
+      await speak(reply['speech']?.toString() ?? '', reply['language']?.toString() ?? _language);
+    } catch (error) {
+      if (mounted) setState(() => _status = 'AI error: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      if (fromSpeech && _liveMode && mounted) {
+        await Future.delayed(const Duration(milliseconds: 400));
+        if (_liveMode && mounted) await _startListening();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final doctor = _selected;
+    final slots = (_reply?['slots'] as List<dynamic>? ?? []).cast<String>();
+    return Scaffold(
+      backgroundColor: black,
+      appBar: AppBar(
+        backgroundColor: black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Row(
+          children: const [
+            Icon(Icons.local_hospital, color: orange),
+            SizedBox(width: 10),
+            Text('MediBook', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text('Voice', style: TextStyle(color: orange, fontWeight: FontWeight.w800)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: orange),
+            onPressed: _loadDoctors,
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _languageSwitch(),
+              const SizedBox(height: 14),
+              _fieldCard(_t['backend']!, _baseController, _loadDoctors),
+              const SizedBox(height: 14),
+              Text(_t['doctors']!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 118,
+                child: _doctors.isEmpty
+                    ? const Center(child: Text('No doctors loaded', style: TextStyle(color: Colors.white70)))
+                    : ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _doctors.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) => _doctorCard(_doctors[index]),
+                      ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: doctor == null ? null : () => dialNumber(doctor.phone),
+                      icon: const Icon(Icons.call),
+                      label: Text(_t['call']!),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: orange,
+                        foregroundColor: black,
+                        minimumSize: const Size(0, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: doctor == null
+                          ? null
+                          : () => sendSms(doctor.phone, _reply?['sms']?.toString() ?? 'MediBook appointment request'),
+                      icon: const Icon(Icons.sms),
+                      label: Text(_t['sms']!),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: orange,
+                        side: const BorderSide(color: orange),
+                        minimumSize: const Size(0, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _sos,
+                      icon: const Icon(Icons.warning),
+                      label: Text(_t['sos']!),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.redAccent),
+                        minimumSize: const Size(0, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141414),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: orange),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.mic, color: orange),
+                        const SizedBox(width: 8),
+                        Text(_t['ai']!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _toggleLive,
+                        icon: Icon(_listening ? Icons.mic_off : Icons.mic),
+                        label: Text(_listening ? _t['liveStop']! : _t['liveStart']!),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _listening ? Colors.white : orange,
+                          foregroundColor: black,
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    if (_partialText.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.graphic_eq, color: orange, size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _partialText,
+                                style: const TextStyle(color: orange, fontStyle: FontStyle.italic),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      children: (quickPrompts[_language] ?? quickPrompts['en']!)
+                          .map((prompt) => ActionChip(
+                                label: Text(prompt),
+                                backgroundColor: const Color(0xFF242424),
+                                side: const BorderSide(color: orange),
+                                labelStyle: const TextStyle(color: Colors.white),
+                                onPressed: () => _ask(prompt),
+                              ))
+                          .toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    _fieldCard(_t['phone']!, _phoneController, null, keyboard: TextInputType.phone, onChanged: (_) => _loadAppointments()),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 220,
+                      child: _chat.isEmpty
+                          ? Center(
+                              child: Text(
+                                _t['hint']!,
+                                style: const TextStyle(color: Colors.white54),
+                                textAlign: TextAlign.center,
+                              ),
+                            )
+                          : ListView.builder(
+                              itemCount: _chat.length,
+                              itemBuilder: (context, index) {
+                                final item = _chat[index];
+                                return Align(
+                                  alignment: item.mine ? Alignment.centerRight : Alignment.centerLeft,
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+                                    decoration: BoxDecoration(
+                                      color: item.mine ? orange : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Text(
+                                      item.text,
+                                      style: TextStyle(color: item.mine ? black : black, fontSize: 14),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    if (slots.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              '${_t['next']!}: ${_reply?['date'] ?? ''} · ${slots.take(4).join(', ')}',
+                              style: const TextStyle(color: orange, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              onPressed: _bookingBusy ? null : _bookSlot,
+                              icon: _bookingBusy
+                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: black, strokeWidth: 2))
+                                  : const Icon(Icons.event_available),
+                              label: Text(_bookingBusy ? _t['booking']! : _t['book']!),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: orange,
+                                foregroundColor: black,
+                                minimumSize: const Size(0, 44),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _inputController,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: _t['hint'],
+                              hintStyle: const TextStyle(color: Colors.white54),
+                              filled: true,
+                              fillColor: const Color(0xFF242424),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: orange),
+                              ),
+                            ),
+                            onSubmitted: (_) => _ask(''),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _busy
+                            ? const SizedBox(width: 48, height: 48, child: CircularProgressIndicator(color: orange))
+                            : IconButton.filled(
+                                onPressed: () => _ask(''),
+                                icon: const Icon(Icons.send),
+                                color: black,
+                                style: IconButton.styleFrom(backgroundColor: orange, minimumSize: const Size(48, 48)),
+                                tooltip: _t['send'],
+                              ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141414),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: orange),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.event_note, color: orange),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(_t['myAppts']!, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.refresh, color: orange),
+                          onPressed: _loadAppointments,
+                          tooltip: _t['refresh'],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_appointments.isEmpty)
+                      Text(_t['noAppts']!, style: const TextStyle(color: Colors.white54))
+                    else
+                      ..._appointments.map(
+                        (item) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF242424),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${item['doctor_name'] ?? ''} · ${item['date'] ?? ''} ${item['time'] ?? ''}',
+                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${item['status'] ?? ''} · ${item['service_name'] ?? ''}',
+                                      style: const TextStyle(color: orange, fontSize: 12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if ((item['status']?.toString() ?? '') != 'cancelled')
+                                TextButton(
+                                  onPressed: () => _cancelAppointment(item['id'].toString()),
+                                  child: Text(_t['cancel']!, style: const TextStyle(color: Colors.redAccent)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '${_t['status']!}: $_status',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _languageSwitch() {
+    return Row(
+      children: [
+        for (final entry in [['en', 'English'], ['hi', 'हिन्दी'], ['kn', 'ಕನ್ನಡ']])
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Center(child: Text(entry[1])),
+                selected: _language == entry[0],
+                selectedColor: orange,
+                backgroundColor: const Color(0xFF202020),
+                side: const BorderSide(color: orange),
+                labelStyle: TextStyle(color: _language == entry[0] ? black : Colors.white),
+                onSelected: (_) {
+                  setState(() => _language = entry[0]);
+                  if (_liveMode) _startListening();
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _doctorCard(_Doctor doctor) {
+    final selected = _selected?.id == doctor.id;
+    return SizedBox(
+      width: 210,
+      child: GestureDetector(
+        onTap: () => setState(() {
+          _selected = doctor;
+          _reply = null;
+        }),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: selected ? orange : Colors.white, width: selected ? 3 : 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(doctor.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: black, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(doctor.specialty, maxLines: 1, style: const TextStyle(color: orange, fontSize: 12, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.phone, size: 14, color: black),
+                  const SizedBox(width: 4),
+                  Expanded(child: Text(doctor.phone, style: const TextStyle(color: black, fontSize: 12))),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fieldCard(String label, TextEditingController controller, VoidCallback? refresh, {TextInputType keyboard = TextInputType.text, ValueChanged<String>? onChanged}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141414),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: orange),
+      ),
+      child: Row(
+        children: [
+          SizedBox(width: 90, child: Text(label, style: const TextStyle(color: orange, fontSize: 12))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              keyboardType: keyboard,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(border: InputBorder.none, hintStyle: TextStyle(color: Colors.white54)),
+              onChanged: onChanged,
+            ),
+          ),
+          if (refresh != null)
+            IconButton(
+              icon: const Icon(Icons.check, color: orange),
+              onPressed: refresh,
+              tooltip: 'Apply',
+            ),
+        ],
+      ),
+    );
+  }
+}
